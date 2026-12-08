@@ -68,21 +68,24 @@ stop_db_capturing()
 # result <- BS_import_structure("F2_Q1S", con_test, schema = "test_platform")
 # stop_db_capturing()
 #
-# start_db_capturing()
-# con_test <- make_test_connection()
-# x <- prepare_vintage_table("F2_Q1S", con_test, schema = "platform")
-# x <- prepare_bs_data_for_insert("F2_Q1S", con_test, schema = "platform")
-# stop_db_capturing()
+start_db_capturing()
+save_px_snapshot("I2_4_4AS")
+con <- make_test_connection()
+x <- prepare_vintage_table("I2_4_4AS", con, schema = "platform")
+x <- prepare_bs_data_for_insert("I2_4_4AS", con, schema = "platform")
+stop_db_capturing()
 
+save_px_snapshot("I1_5AAS")
 
 UMARimportR::delete_table(con, 563)
 
 options(dittodb.debug = TRUE)
+save_px_snapshot("i_36_6as")
 start_db_capturing()
 con <- make_test_connection()
 withr::with_timezone("UTC", {
-  result <- BS_import_structure("I2_4_4AS", con, schema = "platform")
-  x <- BS_import_data_points("I2_4_4AS", con, schema = "platform")
+  result <- BS_import_structure("i_36_6as", con, schema = "platform")
+  x <- BS_import_data_points("i_36_6as", con, schema = "platform")
 })
 stop_db_capturing()
 

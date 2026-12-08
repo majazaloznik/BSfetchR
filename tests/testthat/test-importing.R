@@ -12,10 +12,10 @@ test_that("BS_import_data_points imports new data and returns counts", {
   withr::with_timezone("UTC", {
     with_mock_db({
       con <- make_test_connection()
-      result <- BS_import_data_points("I2_4_4AS", con, schema = "platform")
+      result <- BS_import_data_points("i_36_6as", con, schema = "platform")
       expect_named(result, c("new_vintages", "new_datapoints"))
       expect_gt(result$new_vintages, 0)
-      expect_equal(result$new_datapoints, 29070)
+      expect_equal(result$new_datapoints, 2272)
     })
   })
 })

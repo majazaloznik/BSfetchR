@@ -1,18 +1,19 @@
 test_that("mock tests table prep without db access", {
+  local_px_snapshots()
   dittodb::with_mock_db({
     con <- make_test_connection()
-    x <- prepare_vintage_table("F2_Q1S", con, schema = "platform")
-    expect_true(all(dim(x) == c(1080,2)))
+    x <- prepare_vintage_table("I2_4_4AS", con, schema = "platform")
+    expect_equal(dim(x) , c(102,2))
     expect_true(all(names(x) == c("series_id", "published")))
-    x <- prepare_bs_data_for_insert("F2_Q1S", con, "platform")
+    x <- prepare_bs_data_for_insert("I2_4_4AS", con, "platform")
     expect_true(is.list(x))
     expect_true(length(x) == 6)
     expect_true(all(names(x) == c("data", "table_id", "time_dimension",
                                   "interval_id", "dimension_ids", "dimension_names")))
-    expect_true(all(names(x$data) == c("SEKTOR", "TIP_POD", "VRSTA", "FIN_INSTRUM",
+    expect_equal(names(x$data), c("Frekvenca",
                                        "Postavke", "Datum",
-                                       "value", "time", "flag", "interval_id")))
-    expect_true(is.character(x$data$SEKTOR))
+                                       "value", "time", "flag", "interval_id"))
+    expect_true(is.character(x$data$Postavke))
     expect_true(all(x$data$flag == ""))
   })
 })
@@ -24,4 +25,18 @@ test_that("prepare_vintage_table raises bs_not_new when publication date is unch
     sql_get_last_publication_date_from_table_id = function(...) ts,
     .package = "UMARaccessR")
   expect_error(prepare_vintage_table("X", con = NULL), class = "bs_not_new")
+})
+
+test_that("check_px_dimensions passes on same dimensions in any order", {
+  expect_true(check_px_dimensions("X", c("B", "A", "Datum", "value"), c("A", "B")))
+  expect_true(check_px_dimensions("X", c("FIN.INSTRUM", "Datum", "value"), "FIN INSTRUM"))
+})
+
+test_that("check_px_dimensions reports renamed, added and dropped dimensions", {
+  expect_error(check_px_dimensions("X", c("A", "C", "Datum", "value"), c("A", "B")),
+               "In database but not in px: B\\. In px but not in database: C\\.")
+  expect_error(check_px_dimensions("X", c("A", "Datum", "value"), c("A", "B")),
+               "In database but not in px: B\\. BS has changed")
+  expect_error(check_px_dimensions("X", c("A", "B", "Datum", "value"), "A"),
+               "^X: .*In px but not in database: B\\.")
 })

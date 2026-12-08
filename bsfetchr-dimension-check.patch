@@ -1,0 +1,88 @@
+diff --git a/DESCRIPTION b/DESCRIPTION
+index 0459fdd..1930c68 100644
+--- a/DESCRIPTION
++++ b/DESCRIPTION
+@@ -1,7 +1,7 @@
+ Package: BSfetchR
+ Type: Package
+ Title: Parse, Transform & Import BS Data into the UMAR Database
+-Version: 0.1.1
++Version: 0.1.2
+ Authors@R: person(
+     "Maja", "Zaloznik",
+     role = c("aut", "cre"),
+diff --git a/R/prepare_data.R b/R/prepare_data.R
+index 6cd6a10..00f5fe0 100644
+--- a/R/prepare_data.R
++++ b/R/prepare_data.R
+@@ -54,6 +54,8 @@ prepare_bs_data_for_insert <- function(px_code, con, schema = "platform") {
+   tbl_id <- UMARaccessR::sql_get_table_id_from_table_code(con, px_code, schema)
+   time_dim <- UMARaccessR::sql_get_time_dimension_from_table_code(px_code, con, schema)
+   df <- get_px_data(px_code)
++  dim_ids <- UMARaccessR::sql_get_non_time_dimensions_from_table_id(tbl_id, con, schema)
++  check_px_dimensions(px_code, names(df), dim_ids$dimension)
+   dim_levels <- prepare_dimension_levels_table(px_code, con, schema)
+   dim_levels_in_db <- UMARaccessR::sql_get_dimension_levels_from_table_id(tbl_id, con, schema)
+ 
+@@ -107,7 +109,6 @@ prepare_bs_data_for_insert <- function(px_code, con, schema = "platform") {
+   df <- df[keep_rows, ]
+ 
+   # Get metadata
+-  dim_ids <- UMARaccessR::sql_get_non_time_dimensions_from_table_id(tbl_id, con, schema)
+   interval_id <- get_interval_id_from_px(px_code)
+ 
+   df <- df |> dplyr::mutate(interval_id = !!interval_id)
+@@ -123,3 +124,31 @@ prepare_bs_data_for_insert <- function(px_code, con, schema = "platform") {
+     dimension_names = dim_ids$dimension
+   )
+ }
++
++
++#' Check that the px file has the same dimensions as the database table
++#'
++#' Dimensions are matched by name, so a dimension renamed, added or dropped by
++#' BS would otherwise silently drop all rows or duplicate series. Order does
++#' not matter. Names are compared after [make.names()], as in the data frame.
++#'
++#' @param px_code the original BS code, for the error message.
++#' @param px_cols column names of the px data frame (from [get_px_data()]).
++#' @param db_dims non-time dimension names of the table in the database.
++#'
++#' @return `TRUE` invisibly, or an error listing the differences.
++#' @keywords internal
++check_px_dimensions <- function(px_code, px_cols, db_dims) {
++  px_dims <- make.names(setdiff(px_cols, c("Datum", "value")))
++  db_dims <- make.names(db_dims)
++  missing <- setdiff(db_dims, px_dims)
++  added <- setdiff(px_dims, db_dims)
++  if (length(missing) + length(added) > 0) {
++    stop(px_code, ": dimensions in the px file differ from the database. ",
++         if (length(missing)) paste0("In database but not in px: ", toString(missing), ". "),
++         if (length(added)) paste0("In px but not in database: ", toString(added), ". "),
++         "BS has changed the table structure; archive it and reimport.",
++         call. = FALSE)
++  }
++  invisible(TRUE)
++}
+diff --git a/tests/testthat/test-prepare_data.R b/tests/testthat/test-prepare_data.R
+index fc7b970..643ab6d 100644
+--- a/tests/testthat/test-prepare_data.R
++++ b/tests/testthat/test-prepare_data.R
+@@ -25,3 +25,17 @@ test_that("prepare_vintage_table raises bs_not_new when publication date is unch
+     .package = "UMARaccessR")
+   expect_error(prepare_vintage_table("X", con = NULL), class = "bs_not_new")
+ })
++
++test_that("check_px_dimensions passes on same dimensions in any order", {
++  expect_true(check_px_dimensions("X", c("B", "A", "Datum", "value"), c("A", "B")))
++  expect_true(check_px_dimensions("X", c("FIN.INSTRUM", "Datum", "value"), "FIN INSTRUM"))
++})
++
++test_that("check_px_dimensions reports renamed, added and dropped dimensions", {
++  expect_error(check_px_dimensions("X", c("A", "C", "Datum", "value"), c("A", "B")),
++               "In database but not in px: B\\. In px but not in database: C\\.")
++  expect_error(check_px_dimensions("X", c("A", "Datum", "value"), c("A", "B")),
++               "In database but not in px: B\\. BS has changed")
++  expect_error(check_px_dimensions("X", c("A", "B", "Datum", "value"), "A"),
++               "^X: .*In px but not in database: B\\.")
++})

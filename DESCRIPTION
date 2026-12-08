@@ -1,7 +1,7 @@
 Package: BSfetchR
 Type: Package
 Title: Parse, Transform & Import BS Data into the UMAR Database
-Version: 0.1.1
+Version: 0.1.2
 Authors@R: person(
     "Maja", "Zaloznik",
     role = c("aut", "cre"),

@@ -50,11 +50,12 @@ test_that("prepare category table table", {
     expect_equal(names(out), c("category_id", "table_id", "source_id"))
     expect_equal(out$source_id[1], 5)
     expect_equal(out$category_id[1], 26)
-    expect_equal(out$table_id[1], 257)
+    expect_equal(out$table_id[1], 610)
   })
 })
 
 test_that("prepare table dinemsions table", {
+  local_px_snapshots()
   dittodb::with_mock_db({
     con <- make_connection()
     out <- prepare_table_dimensions_table("F2_Q1S", con, "test_platform")
@@ -63,15 +64,16 @@ test_that("prepare table dinemsions table", {
     expect_equal(names(out), c("table_id", "dimension", "is_time"))
     expect_equal(out$dimension[1], "Datum")
     expect_equal(out$is_time[1], TRUE )
-    expect_equal(out$dimension[2], "SEKTOR")
+    expect_equal(out$dimension[2], "Sektor")
     expect_equal(out$is_time[2], FALSE )
   })
 })
 
 test_that("prepare dimensions levels table", {
+  local_px_snapshots()
   dittodb::with_mock_db({
     con  <- make_connection()
-    out <- prepare_dimension_levels_table("F2_Q1S", con, "test_platform")
+    out <- prepare_dimension_levels_table("F2_Q1S", con)
     expect_equal(nrow(out), 30)
     expect_equal(ncol(out), 4)
     expect_equal(names(out), c("dimension", "level_text", "level_value", "tab_dim_id"))
