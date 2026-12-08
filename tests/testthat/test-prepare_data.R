@@ -1,5 +1,8 @@
 test_that("mock tests table prep without db access", {
   local_px_snapshots()
+  # table never published before, so the vintages are always new
+  local_mocked_bindings(sql_get_last_publication_date_from_table_id = function(...) NULL,
+                        .package = "UMARaccessR")
   dittodb::with_mock_db({
     con <- make_test_connection()
     x <- prepare_vintage_table("I2_4_4AS", con, schema = "platform")

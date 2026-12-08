@@ -79,14 +79,12 @@ save_px_snapshot("I1_5AAS")
 
 UMARimportR::delete_table(con, 563)
 
-options(dittodb.debug = TRUE)
+UMARimportR::delete_table(con, 195)
 save_px_snapshot("i_36_6as")
 start_db_capturing()
 con <- make_test_connection()
-withr::with_timezone("UTC", {
-  result <- BS_import_structure("i_36_6as", con, schema = "platform")
-  x <- BS_import_data_points("i_36_6as", con, schema = "platform")
-})
+result <- BS_import_structure("i_36_6as", con, schema = "platform")
+x <- BS_import_data_points("i_36_6as", con, schema = "platform")
 stop_db_capturing()
 
 con <- make_test_connection()

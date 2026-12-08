@@ -92,7 +92,7 @@ get_px_metadata <- function(px_code, con, schema = "platform") {
              updated = lubridate::with_tz(as.POSIXct(ifelse(!is.null(l$LAST.UPDATED$value),
                                          l$LAST.UPDATED$value,
                                          "19000101 00:00" ),
-                                  format = "%Y%m%d %H:%M", tz = Sys.timezone()), "UTC"), # save as UTC to database
+                                  format = "%Y%m%d %H:%M", tz = "Europe/Ljubljana"), "UTC"), # BS local time, saved as UTC
              units = l$UNITS$value,
              notes = I(list(c(l$NOTE$value, l$NOTEX$value))),
              valuenotes =I(list(l$VALUENOTE$value))) |>
